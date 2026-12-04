@@ -2,7 +2,7 @@
 
 void  String::ModChar(char new_letter, size_t index)
 {
-    if(!isValidObject)
+    if(!isValidObject || new_letter == '\0')
         return;
 
     if (string.size == 0 || index >= string.size)
