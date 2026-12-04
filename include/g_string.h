@@ -16,10 +16,11 @@ private:
                 size_t size = 0;
         };
 
-        int m_size;
         StringStr string;
         bool isValidObject;
-        bool allocSuccess;
+        bool allocSuccess;//a boolean check for the status of the last allocation (unrelated to the other ops)
+
+        size_t m_size;
 
         void CopyString(const String& other);
         void CopyString(const char *string_literal);

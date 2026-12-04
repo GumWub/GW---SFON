@@ -35,7 +35,10 @@ void String::CopyString(const String& other)
 
 void String::CopyString(const char *string_literal)
 {   
-    size_t newSize = strlen(string_literal);//cache it
+    size_t newSize = 0;
+
+    if(string_literal != nullptr)
+        newSize = strlen(string_literal);//cache it
 
     if(FlushCdt(string_literal == nullptr || newSize == 0))
         return;
@@ -115,7 +118,6 @@ bool String::FlushCdt(bool condition){
     return true;    
 }
 
-//returns true when it fails
 void String::FlushString(){
 
     *(string.character + string.size) = ' ';//remove the old null terminator (useless asf but I wanna do it anyway)
@@ -126,6 +128,10 @@ void String::FlushString(){
 
 //returns true when it succeeds
 bool String::shrink(){
+
+    if(!isValidObject)
+        return false;
+
     if((string.size+1) == m_size)//cannot be bigger than its in mem size
         return false;
     
