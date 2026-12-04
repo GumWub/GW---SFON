@@ -3,10 +3,11 @@
 #include <string.h>
 #include <stdlib.h>
 
-//"OH GUMWUB YOU IDIOT USE STD STRINGS!!" I care about embeded systems programmers <3 (na I just need it for my radar (pio is cockblocking the std library))
+//"OH GUMWUB YOU IDIOT USE STD STRINGS!!" I care about embedded systems programmers <3 (na I just need it for my radar (pio is cockblocking the std library))
 
 
 //Rule: copying a nullptr returns an empty string, copying an invalid string is rejected
+//Creating a new String using an invalid string will swallow the error
 
 class String{
 private:
@@ -15,8 +16,10 @@ private:
                 size_t size = 0;
         };
 
+        int m_size;
         StringStr string;
         bool isValidObject;
+        bool allocSuccess;
 
         void CopyString(const String& other);
         void CopyString(const char *string_literal);
@@ -26,9 +29,12 @@ private:
         const bool IsValid() const;
 
         void HandleFree();
-        bool FlushString();
-        bool HandleAlloc();
+        void FlushString();
+        bool HandleAlloc(size_t size);
+        bool HandleRealloc(size_t new_size);
         bool FlushCdt(bool condition);
+        
+        bool ShouldRealloc(size_t otherSize);
 public:
 
         String& operator =(const String& other){
@@ -54,9 +60,10 @@ public:
                 return *this;
         }
         void ModChar(char new_letter, size_t index);//more atomic control
+        bool shrink();//shrink the string's size in mem
+        bool AllocStatus() const;
 
-
-        //Contructor
+        //Constructor
         String(const char *string_literal);
         String(const String& other);
 

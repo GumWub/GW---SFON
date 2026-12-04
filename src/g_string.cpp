@@ -19,44 +19,33 @@ size_t String::GetSize() const
 void String::CopyString(const String& other)
 {
     //object invariants are handled by the cpy operator
+    size_t newSize = other.GetSize();//cache it
 
     if(FlushCdt(other.GetSize()==0))
         return;
 
-
-    size_t newSize = other.GetSize();//cache it
-    char* temp = (char*)realloc(string.character, (newSize + 1)*sizeof(char));
-
-    if(temp ==  nullptr)
-        return;
-
+    if(ShouldRealloc(newSize)){
+        if(HandleRealloc(newSize + 1))
+            return;
+    }
     string.size = newSize;
-
-    string.character = temp;
-
     strcpy(string.character, other.GetString());
     return;
 }
 
-const char* String::GetString() const{
-    return string.character;
-}
-
 void String::CopyString(const char *string_literal)
 {   
-    size_t newSize;
+    size_t newSize = strlen(string_literal);//cache it
 
-    if(FlushCdt(string_literal == nullptr || (newSize = strlen(string_literal)) == 0))
+    if(FlushCdt(string_literal == nullptr || newSize == 0))
         return;
 
-    char* temp = (char*)realloc(string.character, (newSize+1)*sizeof(char));
+    if(ShouldRealloc(newSize)){
+        if(HandleRealloc(newSize + 1))
+            return;
+    }
 
-    if(temp ==  nullptr)
-        return;
-
-    string.character = temp;
     string.size = newSize;
-    
     strcpy(string.character, string_literal);
     return;
 }
@@ -65,70 +54,121 @@ const bool String::IsValid() const{
     return isValidObject;
 }
 
+const char* String::GetString() const{
+    return string.character;
+}
 
-//Safely Allocate and free mem
+//==============================Safely Allocate and free mem=============================================
 void String::HandleFree(){
     free(string.character);
     string.size = 0;
+    m_size = 0;
     string.character = nullptr;
 }
 
-//returns true when it fails
-bool String::HandleAlloc(){
-    string.character = (char*)malloc(1*sizeof(char));
+//only reallocs memory and updates the in memory string size, it doesn't touch the string's value(returns true when fails)
+bool String::HandleRealloc(size_t new_size){
+    char* temp = (char*)realloc(string.character, (new_size)*sizeof(char));
 
-    if(string.character == nullptr)
+    if(temp ==  nullptr){
+        allocSuccess = false;
         return true;
+    }
+        
 
-    *string.character = '\0';
-    string.size = 0;
+    string.character = temp;
+    m_size = new_size;
+
+    allocSuccess = true;
     return false;
 }
 
-//niggerliciously atrocious func name (returns false when it doesn't flush)
+//returns true when it fails
+bool String::HandleAlloc(size_t size){
+    
+    if(size == 0)
+        return true;
+
+    string.character = (char*)malloc(size*sizeof(char));
+
+    if(string.character == nullptr){
+       allocSuccess = false;
+        return true;
+    }
+
+    allocSuccess = true;
+    *string.character = '\0';
+    string.size = 0;
+    m_size = size;
+    return false;
+}
+//=================================================================================================
+
 bool String::FlushCdt(bool condition){ 
     
     if(!condition)
         return false;
     
     if(string.size != 0)
-        FlushString();//will fail the next check anyway (if it couldn't realloc here nothing guarantees that it will there)
+        FlushString();
 
     return true;    
 }
 
 //returns true when it fails
-bool String::FlushString(){
-    char* temp = (char*)realloc(string.character, sizeof(char));
-    
-    if(temp == nullptr)
-        return true;
+void String::FlushString(){
 
-    string.character = temp;
+    *(string.character + string.size) = ' ';//remove the old null terminator (useless asf but I wanna do it anyway)
+
     *string.character = '\0';
     string.size = 0;
+}
+
+//returns true when it succeeds
+bool String::shrink(){
+    if((string.size+1) == m_size)//cannot be bigger than its in mem size
+        return false;
+    
+    if(HandleRealloc(string.size + 1))
+        return false;
+
+    return true;
+}
+
+bool String::ShouldRealloc(size_t otherSize){
+    if((otherSize + 1) > m_size)
+        return true;
 
     return false;
 }
 
+bool String::AllocStatus() const{
+    return allocSuccess;
+}
+
 //constructors
-String::String(const char *string_literal)
+String::String(const char *string_literal):m_size(0)
 {
     isValidObject = false;
 
-    if(HandleAlloc())//Handle Alloc Creates a string that looks like this  "\0"
+    size_t other_size = 0;
+    if(string_literal != nullptr)
+        other_size = strlen(string_literal);
+
+
+    if(HandleAlloc(other_size + 1))//Handle Alloc Creates a string that looks like this  "\0"
         return;
 
     isValidObject = true;
-    if(string_literal != nullptr)
+    if(other_size != 0)//string already flushed, doing it agn is redundent
         CopyString(string_literal);
 
 }
 
-String::String(const String& other)
+String::String(const String& other):m_size(0)
 {
     isValidObject = false;
-    if(HandleAlloc()){
+    if(HandleAlloc(other.GetSize() + 1)){
         return;
     }
 
