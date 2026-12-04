@@ -9,6 +9,8 @@
 //Rule: copying a nullptr returns an empty string, copying an invalid string is rejected
 //Creating a new String using an invalid string will swallow the error
 
+namespace gstd
+{
 class String{
 private:
         struct StringStr{
@@ -20,21 +22,20 @@ private:
         bool isValidObject;
         bool allocSuccess;//a boolean check for the status of the last allocation (unrelated to the other ops)
 
-        size_t m_size;
+        size_t m_capacity;
 
         void CopyString(const String& other);
         void CopyString(const char *string_literal);
         
         const char* GetString() const;
         size_t GetSize() const;
-        const bool IsValid() const;
+        bool IsValid() const;
 
         void HandleFree();
         void FlushString();
         bool HandleAlloc(size_t size);
         bool HandleRealloc(size_t new_size);
         bool FlushCdt(bool condition);
-        
         bool ShouldRealloc(size_t otherSize);
 public:
 
@@ -60,15 +61,17 @@ public:
                 CopyString(other);
                 return *this;
         }
-        void ModChar(char new_letter, size_t index);//more atomic control
+        bool ModChar(char new_letter, size_t index);//more atomic control
         bool shrink();//shrink the string's size in mem
         bool AllocStatus() const;
 
         //Constructor
         String(const char *string_literal);
         String(const String& other);
+        String();
 
 
         //destructor
         ~String();
 };
+}

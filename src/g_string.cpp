@@ -1,22 +1,20 @@
 #include "g_string.h"
 
-void  String::ModChar(char new_letter, size_t index)
+bool  gstd::String::ModChar(char new_letter, size_t index)
 {
-    if(!isValidObject || new_letter == '\0')
-        return;
-
-    if (string.size == 0 || index >= string.size)
-        return;
+    if(!isValidObject || new_letter == '\0' || string.size == 0 || index >= string.size)
+        return false;
 
     string.character[index] = new_letter;
+    return true;
 }
 
-size_t String::GetSize() const
+size_t gstd::String::GetSize() const
 {
     return string.size;
 }
 
-void String::CopyString(const String& other)
+void gstd::String::CopyString(const String& other)
 {
     //object invariants are handled by the cpy operator
     size_t newSize = other.GetSize();//cache it
@@ -29,11 +27,11 @@ void String::CopyString(const String& other)
             return;
     }
     string.size = newSize;
-    strcpy(string.character, other.GetString());
+    memcpy(string.character, other.GetString(), newSize + 1);
     return;
 }
 
-void String::CopyString(const char *string_literal)
+void gstd::String::CopyString(const char *string_literal)
 {   
     size_t newSize = 0;
 
@@ -49,28 +47,29 @@ void String::CopyString(const char *string_literal)
     }
 
     string.size = newSize;
-    strcpy(string.character, string_literal);
+    memcpy(string.character, string_literal, newSize);
+    string.character[string.size] = '\0';
     return;
 }
 
-const bool String::IsValid() const{
+bool gstd::String::IsValid() const{
     return isValidObject;
 }
 
-const char* String::GetString() const{
+const char* gstd::String::GetString() const{
     return string.character;
 }
 
 //==============================Safely Allocate and free mem=============================================
-void String::HandleFree(){
+void gstd::String::HandleFree(){
     free(string.character);
     string.size = 0;
-    m_size = 0;
+    m_capacity = 0;
     string.character = nullptr;
 }
 
 //only reallocs memory and updates the in memory string size, it doesn't touch the string's value(returns true when fails)
-bool String::HandleRealloc(size_t new_size){
+bool gstd::String::HandleRealloc(size_t new_size){
     char* temp = (char*)realloc(string.character, (new_size)*sizeof(char));
 
     if(temp ==  nullptr){
@@ -80,14 +79,14 @@ bool String::HandleRealloc(size_t new_size){
         
 
     string.character = temp;
-    m_size = new_size;
+    m_capacity = new_size;
 
     allocSuccess = true;
     return false;
 }
 
 //returns true when it fails
-bool String::HandleAlloc(size_t size){
+bool gstd::String::HandleAlloc(size_t size){
     
     if(size == 0)
         return true;
@@ -102,12 +101,12 @@ bool String::HandleAlloc(size_t size){
     allocSuccess = true;
     *string.character = '\0';
     string.size = 0;
-    m_size = size;
+    m_capacity = size;
     return false;
 }
 //=================================================================================================
 
-bool String::FlushCdt(bool condition){ 
+bool gstd::String::FlushCdt(bool condition){ 
     
     if(!condition)
         return false;
@@ -118,22 +117,22 @@ bool String::FlushCdt(bool condition){
     return true;    
 }
 
-void String::FlushString(){
+void gstd::String::FlushString(){
 
-    *(string.character + string.size) = ' ';//remove the old null terminator (useless asf but I wanna do it anyway)
+    memset(string.character, 0, string.size+1);//remove the old null terminator (useless asf but I wanna do it anyway)
 
     *string.character = '\0';
     string.size = 0;
 }
 
 //returns true when it succeeds
-bool String::shrink(){
+bool gstd::String::shrink(){
 
     if(!isValidObject)
         return false;
 
-    if((string.size+1) == m_size)//cannot be bigger than its in mem size
-        return false;
+    if((string.size+1) == m_capacity)//cannot be bigger than its in mem size
+        return true;
     
     if(HandleRealloc(string.size + 1))
         return false;
@@ -141,19 +140,19 @@ bool String::shrink(){
     return true;
 }
 
-bool String::ShouldRealloc(size_t otherSize){
-    if((otherSize + 1) > m_size)
+bool gstd::String::ShouldRealloc(size_t otherSize){
+    if((otherSize + 1) > m_capacity)
         return true;
 
     return false;
 }
 
-bool String::AllocStatus() const{
+bool gstd::String::AllocStatus() const{
     return allocSuccess;
 }
 
 //constructors
-String::String(const char *string_literal):m_size(0)
+gstd::String::String(const char *string_literal):m_capacity(0)
 {
     isValidObject = false;
 
@@ -171,7 +170,7 @@ String::String(const char *string_literal):m_size(0)
 
 }
 
-String::String(const String& other):m_size(0)
+gstd::String::String(const String& other):m_capacity(0)
 {
     isValidObject = false;
     if(HandleAlloc(other.GetSize() + 1)){
@@ -182,7 +181,18 @@ String::String(const String& other):m_size(0)
     CopyString(other);
 }
 
-String::~String()
+gstd::String::String():m_capacity(0)
+{
+    isValidObject = false;
+    if(HandleAlloc(1)){
+        return;
+    }
+
+    isValidObject = true;
+    CopyString("");
+}
+
+gstd::String::~String()
 {
     HandleFree();
 }
