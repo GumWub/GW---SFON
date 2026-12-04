@@ -5,6 +5,9 @@
 
 //"OH GUMWUB YOU IDIOT USE STD STRINGS!!" I care about embeded systems programmers <3 (na I just need it for my radar (pio is cockblocking the std library))
 
+
+//Rule: copying a nullptr returns an empty string, copying an invalid string is rejected
+
 class String{
 private:
         struct StringStr{

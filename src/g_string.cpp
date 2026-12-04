@@ -18,7 +18,8 @@ size_t String::GetSize() const
 
 void String::CopyString(const String& other)
 {
-    
+    //object invariants are handled by the cpy operator
+
     if(FlushCdt(other.GetSize()==0))
         return;
 
@@ -45,7 +46,7 @@ void String::CopyString(const char *string_literal)
 {   
     size_t newSize;
 
-    if(string_literal == nullptr || FlushCdt((newSize = strlen(string_literal)) == 0))
+    if(FlushCdt(string_literal == nullptr || (newSize = strlen(string_literal)) == 0))
         return;
 
     char* temp = (char*)realloc(string.character, (newSize+1)*sizeof(char));
