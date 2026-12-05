@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": true,
-      "cwd": "c:/Users/anash/OneDrive/Desktop/Projects/GW-SFON/src",
-      "program": "c:/Users/anash/OneDrive/Desktop/Projects/GW-SFON/src/build/Debug/outDebug",
+      "cwd": "c:/Users/anash/OneDrive/Desktop/Projects/GW-SFON/src/src",
+      "program": "c:/Users/anash/OneDrive/Desktop/Projects/GW-SFON/src/src/build/Debug/outDebug",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [

@@ -1,4 +1,4 @@
-#include "g_string.h"
+#include "types/g_string.h"
 
 bool  gstd::String::ModChar(char new_letter, size_t index)
 {
@@ -68,7 +68,7 @@ void gstd::String::HandleFree(){
     string.character = nullptr;
 }
 
-//only reallocs memory and updates the in memory string size, it doesn't touch the string's value(returns true when fails)
+//only reallocs memory and updates the capacity, it doesn't touch the string's value(returns true when fails)
 bool gstd::String::HandleRealloc(size_t new_size){
     char* temp = (char*)realloc(string.character, (new_size)*sizeof(char));
 
@@ -126,7 +126,7 @@ void gstd::String::FlushString(){
 }
 
 //returns true when it succeeds
-bool gstd::String::shrink(){
+bool gstd::String::Shrink(){
 
     if(!isValidObject)
         return false;
@@ -189,10 +189,46 @@ gstd::String::String():m_capacity(0)
     }
 
     isValidObject = true;
-    CopyString("");
 }
 
 gstd::String::~String()
 {
     HandleFree();
 }
+
+
+template <typename T>
+static gstd::String gstd::String::ToString(T var)
+{
+    gstd::String string;
+
+    if constexpr(std::is_same_v<T, int>){
+        
+    }
+
+    else if constexpr(std::is_same_v<T, double>||std::is_same_v<T, float>){
+
+    }
+
+    else if constexpr(std::is_same_v<T, bool>){
+        if(var == true)
+        {
+            string = "true";
+            return string;
+        }
+
+        string = "false";
+        return string;
+            
+    }
+
+    else if constexpr(std::is_same_v<T, char>){
+        string = &var;
+    }
+}
+
+template gstd::String gstd::String::ToString<int>(int);
+template gstd::String gstd::String::ToString<bool>(bool);
+template gstd::String gstd::String::ToString<float>(float);
+template gstd::String gstd::String::ToString<double>(double);
+template gstd::String gstd::String::ToString<char>(char);

@@ -2,6 +2,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <type_traits>
 
 //"OH GUMWUB YOU IDIOT USE STD STRINGS!!" I care about embedded systems programmers <3 (na I just need it for my radar (pio is cockblocking the std library))
 
@@ -61,9 +62,16 @@ public:
                 CopyString(other);
                 return *this;
         }
+        
         bool ModChar(char new_letter, size_t index);//more atomic control
-        bool shrink();//shrink the string's size in mem
+        bool Shrink();//shrink the string's size in mem
+
+        //acts like += for the string's buffer
+        bool Grow(size_t size);
         bool AllocStatus() const;
+
+        template <typename T>
+        static String ToString(T var);
 
         //Constructor
         String(const char *string_literal);
