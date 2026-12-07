@@ -35,7 +35,8 @@ private:
         void Concat(const char* other);
         void Concat(const char& other);
 
-
+        bool IsInferior(const String& other) const;
+        bool IsEqual(const String& other) const;
 
         //Getters
         const char* GetString() const;
@@ -103,6 +104,50 @@ public:
                 Concat(other);
                 return *this;
         }
+        bool operator <(const String& other) const{
+                if(!isValidObject || !other.IsValid())
+                        return false;
+
+                return IsInferior(other);
+        }
+
+        bool operator >(const String& other) const{
+                if(!isValidObject || !other.IsValid())
+                        return false;
+
+                return (!(*this < other) && (*this != other));
+        }
+
+        bool operator >=(const String& other) const{
+                if(!isValidObject || !other.IsValid())
+                        return false;
+
+                return !(*this < other);
+        }
+
+        bool operator <= (const String& other) const {
+                if(!isValidObject || !other.IsValid())
+                        return false;
+
+
+                return ( (*this < other) || (*this == other) );
+        }
+
+        bool operator ==(const String& other) const{
+                if(!isValidObject || !other.IsValid())
+                        return false;
+
+                return IsEqual(other);
+        }
+
+        bool operator !=(const String& other) const{
+                if(!isValidObject || !other.IsValid())
+                        return false;
+
+                return !(*this == other);
+        }
+
+
         
         bool ModChar(char new_letter, size_t index);//more atomic control
         bool Shrink();//shrink the string's size in mem

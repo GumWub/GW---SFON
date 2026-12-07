@@ -48,6 +48,49 @@ void gstd::String::HandleMemcpy(void* dest, const void* src, size_t size, bool i
     string.size = newSize;
     string.character[string.size] = '\0';
 }
+
+bool gstd::String::IsInferior(const String& other) const
+{
+    const char* this_str = string.character;
+    const char* other_str = other.GetString(); 
+
+    while(*this_str != '\0' || *other_str != '\0'){
+        if(*this_str<*other_str)
+            return true;
+
+        else if(*this_str > *other_str)
+            return false;
+            
+        this_str++;
+        other_str++;
+    }
+
+    if(*this_str == '\0' && *other_str != '\0')
+        return true;
+
+    return false;
+}
+
+bool gstd::String::IsEqual(const String& other) const
+{
+    const char* this_str = string.character;
+    const char* other_str = other.GetString(); 
+
+    while(*this_str != '\0' || *other_str != '\0'){
+
+        if(*this_str != *other_str)
+            return false;
+            
+        this_str++;
+        other_str++;
+    }
+
+    if(*this_str == '\0' && *other_str == '\0')
+        return true;
+
+    return false;
+}
+
 //====================================Concat String===============================================
 void gstd::String::Concat(const String& other){
     
