@@ -14,6 +14,57 @@ size_t gstd::String::GetSize() const
     return string.size;
 }
 
+void gstd::String::HandleMemcpy(void* dest, const void* src, size_t size, bool isAdditive = false){
+    memcpy(dest, src, size);//the end operator is automatically copied from the other 
+
+    size_t newSize = size;
+
+    if(isAdditive)
+        newSize +=string.size;
+
+    string.size = newSize;
+    string.character[string.size] = '\0';
+}
+//====================================Concat String===============================================
+void gstd::String::Concat(const String& other){
+    
+    //object invariants are handled by the concat operator
+
+    size_t newSize = string.size + other.GetSize();
+
+    if(ShouldRealloc(newSize))
+        return;
+
+    HandleMemcpy(string.character + string.size, other.GetString(), newSize - string.size , true);
+    return;
+}
+
+void gstd::String::Concat(const char* other){
+    //object invariants are handled by the concat operator
+
+    size_t newSize = string.size + strlen(other);
+
+    if(ShouldRealloc(newSize))
+        return;
+    
+    HandleMemcpy(string.character + string.size, other, newSize - string.size, true);
+    return;
+}
+
+void gstd::String::Concat(const char& other){
+    //object invariants are handled by the concat operator
+
+    size_t newSize = string.size + 1;
+    
+    if(ShouldRealloc(newSize))
+        return;
+    
+    HandleMemcpy(string.character + string.size, &other, 1, true);
+    return;
+}
+//================================================================================================
+
+//====================================Copy String=================================================
 void gstd::String::CopyString(const String& other)
 {
     //object invariants are handled by the cpy operator
@@ -23,11 +74,9 @@ void gstd::String::CopyString(const String& other)
         return;
 
     if(ShouldRealloc(newSize)){
-        if(HandleRealloc(newSize + 1))
-            return;
+        return;
     }
-    string.size = newSize;
-    memcpy(string.character, other.GetString(), newSize + 1);
+    HandleMemcpy(string.character, other.GetString(), newSize);
     return;
 }
 
@@ -42,15 +91,13 @@ void gstd::String::CopyString(const char *string_literal)
         return;
 
     if(ShouldRealloc(newSize)){
-        if(HandleRealloc(newSize + 1))
-            return;
+        return;
     }
 
-    string.size = newSize;
-    memcpy(string.character, string_literal, newSize);
-    string.character[string.size] = '\0';
+    HandleMemcpy(string.character, string_literal, newSize);
     return;
 }
+//=================================================================================================
 
 bool gstd::String::IsValid() const{
     return isValidObject;
@@ -64,7 +111,7 @@ const char* gstd::String::GetString() const{
 void gstd::String::HandleFree(){
     free(string.character);
     string.size = 0;
-    m_capacity = 0;
+    m_buffer = 0;
     string.character = nullptr;
 }
 
@@ -79,7 +126,7 @@ bool gstd::String::HandleRealloc(size_t new_size){
         
 
     string.character = temp;
-    m_capacity = new_size;
+    m_buffer = new_size;
 
     allocSuccess = true;
     return false;
@@ -101,7 +148,7 @@ bool gstd::String::HandleAlloc(size_t size){
     allocSuccess = true;
     *string.character = '\0';
     string.size = 0;
-    m_capacity = size;
+    m_buffer = size;
     return false;
 }
 //=================================================================================================
@@ -131,7 +178,7 @@ bool gstd::String::Shrink(){
     if(!isValidObject)
         return false;
 
-    if((string.size+1) == m_capacity)//cannot be bigger than its in mem size
+    if((string.size+1) == m_buffer)//cannot be bigger than its in mem size
         return true;
     
     if(HandleRealloc(string.size + 1))
@@ -140,9 +187,12 @@ bool gstd::String::Shrink(){
     return true;
 }
 
-bool gstd::String::ShouldRealloc(size_t otherSize){
-    if((otherSize + 1) > m_capacity)
-        return true;
+bool gstd::String::ShouldRealloc(size_t newSize){
+    if((newSize + 1) <= m_buffer)
+        return false;
+
+    if((HandleRealloc(newSize + 1)))
+            return true;
 
     return false;
 }
@@ -152,7 +202,7 @@ bool gstd::String::AllocStatus() const{
 }
 
 //constructors
-gstd::String::String(const char *string_literal):m_capacity(0)
+gstd::String::String(const char *string_literal):m_buffer(0)
 {
     isValidObject = false;
 
@@ -170,7 +220,7 @@ gstd::String::String(const char *string_literal):m_capacity(0)
 
 }
 
-gstd::String::String(const String& other):m_capacity(0)
+gstd::String::String(const String& other):m_buffer(0)
 {
     isValidObject = false;
     if(HandleAlloc(other.GetSize() + 1)){
@@ -181,7 +231,7 @@ gstd::String::String(const String& other):m_capacity(0)
     CopyString(other);
 }
 
-gstd::String::String():m_capacity(0)
+gstd::String::String():m_buffer(0)
 {
     isValidObject = false;
     if(HandleAlloc(1)){
@@ -223,7 +273,14 @@ static gstd::String gstd::String::ToString(T var)
     }
 
     else if constexpr(std::is_same_v<T, char>){
-        string = &var;
+        string += var;
+    }
+}
+
+void convert(int t){
+    while (t!=0){
+        int v=t%10;
+        t/=10;
     }
 }
 

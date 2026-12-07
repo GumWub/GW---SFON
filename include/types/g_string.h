@@ -23,43 +23,76 @@ private:
         bool isValidObject;
         bool allocSuccess;//a boolean check for the status of the last allocation (unrelated to the other ops)
 
-        size_t m_capacity;
+        size_t m_buffer;
 
+
+        
         void CopyString(const String& other);
         void CopyString(const char *string_literal);
-        
+
+        void Concat(const String& other);
+        void Concat(const char* other);
+        void Concat(const char& other);
+
+
+
+        //Getters
         const char* GetString() const;
         size_t GetSize() const;
-        bool IsValid() const;
 
-        void HandleFree();
-        void FlushString();
+
+        //Memory Handlers
         bool HandleAlloc(size_t size);
         bool HandleRealloc(size_t new_size);
+        void HandleFree();
+
+        //Helpers
+        bool IsValid() const;
+        void FlushString();
         bool FlushCdt(bool condition);
         bool ShouldRealloc(size_t otherSize);
+        void HandleMemcpy(void* dest, const void* src, size_t size, bool isAdditive = false);
 public:
 
         String& operator =(const String& other){
-                if(!isValidObject || !other.IsValid())
+                if(!isValidObject || !other.IsValid() || this == &other)
                         return *this;
-
-
-                //in case we were given the same objects
-                if(this == &other)
+        
+                CopyString(other);
+                return *this;
+        }
+        String& operator =(const char *other){
+                if(!isValidObject || other == nullptr || this->GetString() == other)
                         return *this;
 
                 CopyString(other);
                 return *this;
         }
-        String& operator =(const char *other){
+
+        String& operator =(const char& other){
                 if(!isValidObject)
                         return *this;
 
-                if(this->GetString() == other)
+                CopyString("A");//Replace the entire string with an arbitrary 1 char string
+                ModChar(other, 0);//replace the only char with our char :>
+                return *this;
+        }
+        String& operator +=(const String& other){
+                if(!isValidObject || !other.IsValid())
                         return *this;
-
-                CopyString(other);
+                Concat(other);
+                return *this;
+        }
+        String& operator +=(const char *other){
+                if(!isValidObject || other == nullptr)
+                        return *this;
+                Concat(other);
+                return *this;
+        }
+        String& operator +=(const char& other){
+                if(!isValidObject)
+                        return *this;
+                Concat(other);
                 return *this;
         }
         
@@ -82,4 +115,3 @@ public:
         //destructor
         ~String();
 };
-}
