@@ -1,9 +1,10 @@
 #pragma once
 
+#include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
 #include <type_traits>
-
+#include <cmath>
 //"OH GUMWUB YOU IDIOT USE STD STRINGS!!" I care about embedded systems programmers <3 (na I just need it for my radar (pio is cockblocking the std library))
 
 
@@ -52,6 +53,13 @@ private:
         bool FlushCdt(bool condition);
         bool ShouldRealloc(size_t otherSize);
         void HandleMemcpy(void* dest, const void* src, size_t size, bool isAdditive = false);
+        void InvertString();
+        void HandleNegative(bool isNegative, String& str);
+
+
+        void itostr(int64_t value);
+        void itostr(uint64_t value);
+        void dtostr(double value, uint8_t precision);
 public:
 
         String& operator =(const String& other){
@@ -62,7 +70,7 @@ public:
                 return *this;
         }
         String& operator =(const char *other){
-                if(!isValidObject || other == nullptr || this->GetString() == other)
+                if(!isValidObject || this->GetString() == other)
                         return *this;
 
                 CopyString(other);
@@ -108,6 +116,7 @@ public:
 
         //Constructor
         String(const char *string_literal);
+        String(const char character);
         String(const String& other);
         String();
 
@@ -115,3 +124,4 @@ public:
         //destructor
         ~String();
 };
+}

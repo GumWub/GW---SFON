@@ -14,7 +14,30 @@ size_t gstd::String::GetSize() const
     return string.size;
 }
 
-void gstd::String::HandleMemcpy(void* dest, const void* src, size_t size, bool isAdditive = false){
+
+//Welcome to yet another recreational programming session with Mr Zozin aah function
+void gstd::String::InvertString(){
+
+    if(string.size == 0 || string.size == 1)
+        return;
+
+    char *first = string.character;
+    char *last = &string.character[string.size - 1];
+
+    while (first < last){
+        *first ^= *last;
+        *last ^= *first;
+        *first ^= *last;
+
+        first ++;
+        last --;
+    }
+
+
+    return;
+}
+
+void gstd::String::HandleMemcpy(void* dest, const void* src, size_t size, bool isAdditive){
     memcpy(dest, src, size);//the end operator is automatically copied from the other 
 
     size_t newSize = size;
@@ -191,7 +214,9 @@ bool gstd::String::ShouldRealloc(size_t newSize){
     if((newSize + 1) <= m_buffer)
         return false;
 
-    if((HandleRealloc(newSize + 1)))
+    size_t newRealloc = ( (newSize + 1) > (m_buffer*1.5) )? (newSize+1) : (static_cast<size_t>(m_buffer*1.5));
+
+    if((HandleRealloc(newRealloc)))
             return true;
 
     return false;
@@ -241,6 +266,16 @@ gstd::String::String():m_buffer(0)
     isValidObject = true;
 }
 
+gstd::String::String(const char character){
+    isValidObject = false;
+    if(HandleAlloc (2)){//allocate null terminator + char space
+        return;
+    }
+
+    isValidObject = true;
+    *this += character;
+}
+
 gstd::String::~String()
 {
     HandleFree();
@@ -248,16 +283,16 @@ gstd::String::~String()
 
 
 template <typename T>
-static gstd::String gstd::String::ToString(T var)
+gstd::String gstd::String::ToString(T var)
 {
-    gstd::String string;
+    gstd::String string;//create an empty string
 
-    if constexpr(std::is_same_v<T, int>){
-        
+    if constexpr(std::is_same_v<T, int64_t> || std::is_same_v<T, uint64_t>){
+        string.itostr(var);
     }
 
     else if constexpr(std::is_same_v<T, double>||std::is_same_v<T, float>){
-
+        string.dtostr(static_cast<double>(var), 8);//8 as default precision is not bad if you ask me
     }
 
     else if constexpr(std::is_same_v<T, bool>){
@@ -273,18 +308,121 @@ static gstd::String gstd::String::ToString(T var)
     }
 
     else if constexpr(std::is_same_v<T, char>){
-        string += var;
+        if(var != '/0')
+            string += var;
     }
+
+    return string;
 }
 
-void convert(int t){
-    while (t!=0){
-        int v=t%10;
-        t/=10;
+//So many allocations I could lose my mind bcz of it
+void gstd::String::itostr(int64_t value){
+    gstd::String string;
+
+    if(value == 0){
+        *this = '0';
+        return;
     }
+
+    bool isNegative = false;
+
+    if(value < 0)
+        isNegative = true;
+
+    while (value != 0){
+        int new_char = value % 10;
+        value /= 10;
+        string += ('0' + abs(new_char) );
+    }
+
+    string.InvertString();
+    HandleNegative(isNegative, string);
+    *this = string;
+
+    return;
 }
 
-template gstd::String gstd::String::ToString<int>(int);
+//So many allocations I could lose my mind bcz of it
+void gstd::String::itostr(uint64_t value){
+    gstd::String string;
+
+    if(value == 0){
+        *this = '0';
+        return;
+    }
+
+    while (value != 0){
+        int new_char = value % 10;
+        value /= 10;
+        string += ('0' + abs(new_char) );
+    }
+
+    string.InvertString();
+    *this = string;
+
+    return;
+}
+
+void gstd::String::dtostr(double value, uint8_t precision){
+    gstd::String string;
+
+    if(isnan(value)){
+        *this = "NaN";
+        return;
+    }
+
+    if(isinf(value)){
+        *this = "infinity";
+        return;
+    }
+    
+    bool isNegative = false;
+
+    if(value < 0)
+        isNegative = true;
+
+    if(std::abs(value) >= UINT64_MAX)
+        return; //Wtf are you even measuring man
+
+        
+    value = std::abs(value);//we got rid of the overflow problem (limited it to UINT64MAX)
+    uint64_t decimal = static_cast<uint64_t>(std::abs(value));
+    value -= decimal;// we'll end up with something like 0.8463
+    string.itostr(decimal);
+
+    if(precision == 0){
+        HandleNegative(isNegative, string);
+        *this = string;
+        return;
+    }
+    string += '.';
+
+    uint8_t new_char;
+    while ((precision--) > 0){
+        value *= 10;
+        new_char = static_cast<uint8_t>(value);
+        value -= new_char;
+        
+        string += ('0' + new_char);
+    }
+
+    HandleNegative(isNegative, string);
+    *this = string;
+    
+    return;
+}
+
+void gstd::String::HandleNegative(bool isNegative, String& str){
+    if(!isNegative || (isNegative &&  (*str.GetString() != '-')  ) )
+        return;
+
+    String temp_str = str;
+    str = '-';
+    str += temp_str; 
+}
+
+template gstd::String gstd::String::ToString<uint64_t>(uint64_t);
+template gstd::String gstd::String::ToString<int64_t>(int64_t);
 template gstd::String gstd::String::ToString<bool>(bool);
 template gstd::String gstd::String::ToString<float>(float);
 template gstd::String gstd::String::ToString<double>(double);
