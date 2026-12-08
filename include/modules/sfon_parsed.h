@@ -3,6 +3,7 @@
 #include "types/unit.h"
 #include <vector>
 
+//TODO: separate header from implementation
 namespace SFON{
 
 class sfon_parsed{
