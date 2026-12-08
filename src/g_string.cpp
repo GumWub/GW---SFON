@@ -14,6 +14,13 @@ size_t gstd::String::GetSize() const
     return string.size;
 }
 
+bool gstd::String::IsEmpty(){
+    if(string.size == 0)
+        return true;
+
+    return false;
+}
+
 
 //Welcome to yet another recreational programming session with Mr Zozin aah function
 void gstd::String::InvertString(){

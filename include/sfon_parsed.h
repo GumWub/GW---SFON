@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types/unit.h"
+#include <vector>
 
 namespace SFON{
 

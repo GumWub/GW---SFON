@@ -151,6 +151,7 @@ public:
         
         bool ModChar(char new_letter, size_t index);//more atomic control
         bool Shrink();//shrink the string's size in mem
+        bool IsEmpty();
 
         //acts like += for the string's buffer
         bool Grow(size_t size);

@@ -2,107 +2,76 @@
 
 #include "types/g_string.h"
 
-
 #include <type_traits>
-#include <vector>
+#include <optional>
 #include <variant>
 
+//Dumb Container -- No input Sanitizer no nothing
 namespace SFON{
 
-    typedef std::variant<int, double, bool, gstd::String> UnitData;
-
+    template <typename T>
     class Unit
     {
     private:
 
         gstd::String m_name;
-        UnitData m_data;
+        T m_data;
 
     public:
 
         gstd::String GetName() const;
 
-        template <typename T>
-        void Add(gstd::String name, T value);
+        template <typename subT>
+        subT Get();//casts to the type of your choice (There's a 99% chance that the program will Explode if you use it, so use it at your own risk)
 
-        template <typename T>
-        T Get();
+        T GetIf();//strong typed version of Get
 
-        template <typename T>
-        T GetIf();
+        void Modify(T value);
 
-        template <typename T>
-        T Cast();//convert to the type of your choice
-
-        template <typename T>
-        void Modify(T value);//
-
-        template <typename T>
-        void Modify(gstd::String name, T value);
-
-        void Modify(gstd::String name);
+        void Rename(gstd::String name);
 
         //constructor      
-        template <typename T>  
         Unit(gstd::String name, T data);
-        ~Unit();
     };
 
-
-
     template <typename T>
-    T Unit::Cast(){
-
+    gstd::String Unit<T>::GetName() const{
+        return m_name;
     }
-
-    //compatible types
-    template int Unit::Cast<int>();
-    template double Unit::Cast<double>();
-    template bool Unit::Cast<bool>();
-    template gstd::String Unit::Cast<gstd::String>();
-
-
-
-    template <typename T>
-    T Unit::Get()
-    {
-
-    }
-
-    //compatible types
-    template int Unit::Get<int>();
-    template double Unit::Get<double>();
-    template bool Unit::Get<bool>();
-    template gstd::String Unit::Get<gstd::String>();
-
-
-
-    template <typename T>
-    void Unit::Add(gstd::String, T value)
-    {
-
-    }
-
-    //Compatible types
-    template void Unit::Add(gstd::String, int);
-    template void Unit::Add(gstd::String, double);
-    template void Unit::Add(gstd::String, bool);
-    template void Unit::Add(gstd::String, gstd::String);
-
-
-
-    template <typename T>
-    Unit::Unit(gstd::String name, T data):m_name(name), m_data(data)
-    {
-    }
-
-    template Unit::Unit(gstd::String, int);
-    template Unit::Unit(gstd::String, double);
-    template Unit::Unit(gstd::String, bool);
-    template Unit::Unit(gstd::String, gstd::String);
     
-    Unit::~Unit()
+    template <typename T>
+    template <typename subT>
+    subT Unit<T>::Get()
     {
+        return static_cast<subT>(m_data);//Fuck the user typa move 
     }
 
+    template <typename T>
+    T Unit<T>::GetIf(){
+        return m_data;
+    }//Return the Same Type that the user has stored here -- cannot convert type unless you delete the entire thing and recreate it -- no hard operations on day one
+
+    template <typename T>
+    void Unit<T>::Modify(T value)
+    {
+        m_data = value;//we don't give a single flying fuck about the data, it's the user's job to sanitize it
+    }
+
+    template <typename T>
+    void Unit<T>::Rename(gstd::String name){
+
+        //Reject Empty Name
+        if(name.IsEmpty()){
+            return;
+        }
+        m_name = name;
+    }
+
+
+    template <typename T>
+    Unit<T>::Unit(gstd::String name, T data):
+    m_name(name), 
+    m_data(data)
+    {
+    }
 }
