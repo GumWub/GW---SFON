@@ -21,9 +21,10 @@ namespace SFON{
     public:
 
         gstd::String GetName() const;
+        std::type_index GetDataType() const;
 
         template <typename T>
-        std::optional<T> GetIf();//strong typed version of Get
+        std::optional<T> GetIf() const;//strong typed version of Get
 
         void Modify(std::any value);
 
@@ -34,7 +35,7 @@ namespace SFON{
     };
 
     template <typename T>
-    std::optional<T> Unit::GetIf(){
+    std::optional<T> Unit::GetIf() const{
         if(typeid(T)!=m_data.type())
             return std::nullopt;
 

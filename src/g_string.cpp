@@ -416,12 +416,12 @@ void gstd::String::itostr(uint64_t value){
 void gstd::String::dtostr(double value, uint8_t precision){
     gstd::String string;
 
-    if(isnan(value)){
+    if(std::isnan(value)){
         *this = "NaN";
         return;
     }
 
-    if(isinf(value)){
+    if(std::isinf(value)){
         *this = "infinity";
         return;
     }
