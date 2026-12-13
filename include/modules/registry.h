@@ -2,6 +2,7 @@
 
 #include <typeindex>
 #include"types/g_string.h"
+#include"grammar.h"
 
 
 struct Types{
@@ -10,9 +11,9 @@ struct Types{
     Classification clssficatn;
 };
 
-enum class Classification : uint8_t{
-    variable,
-    container
+enum class Classification : non_terminal{
+    variable = scalar,
+    cntner = container
 };
 
 class Registry{
@@ -25,7 +26,8 @@ private:
 public: 
     
     static std::type_index Convert(gstd::String typeName);
-    static gstd::String Convert(std::type_index typeIndex);
+
+    static const std::optional<Types>& GetTypeData(std::type_index typeIndex);
     
     static bool CheckExistance(gstd::String typeName);
     static bool CheckExistance(std::type_index typeIndex);

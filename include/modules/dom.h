@@ -2,6 +2,7 @@
 
 #include "types/unit.h"
 #include "modules/registry.h"
+#include "grammar.h"
 #include <any>
 #include <vector>
 #include <algorithm>
@@ -21,7 +22,7 @@ private:
     void Reposition();
 
 public:
-
+    const std::vector<Unit>& GetUnits() const;
     void AddElement(gstd::String name, std::any data);
     void DeleteElement();
     bool FindElement(size_t index);

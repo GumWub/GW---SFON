@@ -5,78 +5,45 @@
 #include <iostream>
 #include <variant>
 #include <vector>
+#include <algorithm>
 
 #include "SFON Header.h"
 #include "registry.h"
 #include "dom.h"
+#include "types/g_string.h"
+#include "types/unit.h"
+#include "interpreter/grammar.h"
 
-//Tokens
-
+//Token types
 using terminal = char;
 using non_terminal = char;
-using alternative = char;
+using optionals = char;//syntax elements that will be skipped
+using operator_n = char;
+using value = char;
 
-terminal CONTAINER_START = '{';
-terminal CONTAINER_END = '}';
+operator_n NOT = '!';
+operator_n AND = '&';
+operator_n OR = '|';
 
-terminal VALUE_START = '[';
-terminal VALUE_END = ']';
+non_terminal comment = 'm';
 
-terminal SEPARATOR = ',';
-terminal EQUAL = '=';
-
-terminal EOL = '\n';
-terminal INDENT = '\t';
-
-non_terminal variable_type = 't';//the registry handles the types, this is just a mental model too
-non_terminal variable_name = 'n';
-non_terminal container = 'C';////Arbitrary container, this is simply a mental model
-non_terminal scalar = 'S';//Arbitrary variable, this is simply a mental model
-non_terminal header = 'h';//derived from the SFON_Header
-
-non_terminal id = 'i';//Decided by user -- helps id their doc
-
-Token OR = Token('|', 1);
-Token AND = Token('&', 1);
-
-
-//kinda rules
-Grammar Container_Rule = Token(container) + OR + Token(scalar);
-Grammar Variable_Rule = Token(scalar, 1);
-Grammar Document_Rule = Token(header, 1) + AND + Token(id, 1)+ AND + Container_Rule;
-
-
-//Kinda syntax
-Grammar Document_Syntax = Token(INDENT) + Token(CONTAINER_START) + Container_Rule + Token(INDENT) + Token(CONTAINER_END);
-Grammar ID_Syntax = Token(INDENT) + Token(VALUE_START, 1) + Token(id, 1) + Token(VALUE_END, 1) + Token(EOL);
-Grammar Header_Syntax = Token(INDENT) + Token(VALUE_START, 1) + Token(PROGRAM_NAME, 1)+ Token(SEPARATOR, 1) + Token(VERR_Name, 1) + Token(SEPARATOR, 1) + Token(VERR, 1) + Token(VALUE_END, 1) + Token(EOL);
-Grammar Variable_Syntax = Token(INDENT) + Token(VALUE_START, 1) + Token(variable_name, 1) + Token(variable_type, 1) + Token(SEPARATOR, 1) + Token(variable_type, 1) + Token(VALUE_END, 1) + Token(EQUAL, 1) + Token(VALUE_START, 1) + Variable_Rule + Token(VALUE_END, 1) + Token(EOL);
-Grammar Container_Syntax = Token(INDENT) + Token(VALUE_START, 1) + Token(variable_name, 1) + Token(variable_type, 1) + Token(SEPARATOR, 1) + Token(variable_type, 1) + Token(VALUE_END, 1) + Token(EOL,1)+ Token(INDENT) + Token(CONTAINER_START, 1) + Container_Rule + Token(CONTAINER_END, 1) + Token(INDENT) + Token(EOL);
-
+constexpr uint8_t MANY = 0;
 
 class Token{
-    std::variant<terminal, non_terminal, Grammar> token_types;
+    gstd::String token;//convert the token to a string
     bool isLiteral;//js print it directly During Serialization || Get rid of it during parsing => string and terminal are literals
-    size_t m_quantity;
 
 public:
     bool IsLiteral() const;
     char GetChar() const;
-    size_t GetQuantity() const;
 
-    //quantity is self explanatory, those who don't have a quantity means that they're optional/can have n instances (it's up to the user)
-    Token(terminal token, size_t quantity);
-    Token(non_terminal token, size_t quantity);
-    Token(Grammar rule, size_t quantity);
-    Token(gstd::String str, size_t quantity);
-    Token(Grammar rule);
     Token(terminal token);
     Token(non_terminal token);
     Token(gstd::String str);
 };
 
-class Grammar{
-    std::vector<Token> grammar_rule;
+class Syntax{
+    std::vector<Token> syntax;
     size_t m_index;
 
     void ResetIndex();
@@ -85,25 +52,55 @@ public:
     //returns the current token and increments the index;
     const Token& GetToken() const;
     void ResetIndex();
+    void EmplaceValues(std::vector<gstd::String> values);//replace the last value tokens by their actual value
 
-    //Grammar rule cannot have 1 token only
-    Grammar& operator+=(const Token& other);
-    Grammar& operator+(const Token& other);
+    //Grammar_Rule rule cannot have 1 token only
+    Syntax operator+=(const Token& other);
+    Syntax operator+=(const Syntax& other);
 
-    Grammar& operator=(const Grammar& other);
+    Syntax operator+(const Token& other);
+    Syntax operator+(const Syntax& other);
 
-    Grammar();
-    Grammar(const Token& token);
-    Grammar(const Grammar& rule);
+    Syntax operator=(const Syntax& other);
+
+    Syntax(const Syntax& token);
+    Syntax(const Syntax& rule);
+    Syntax();
 };
 
-Grammar& operator+(const Token& lhs, const Token& rhs);
-Grammar& operator+(const Token& lhs, Grammar& rhs);
+Syntax operator+(const Token& lhs, const Token& rhs);
+Syntax operator+(const Token& lhs, Syntax& rhs);
+
+class Grammar_Rule{
+
+    struct verity{
+        non_terminal nt;
+        Syntax t;
+        char Operator;
+        bool isOperator;
+    };
+
+    std::vector<verity> truth;
+    size_t repet;
+
+    void ResetIndex();
+    void IncrementIndex();
+public:
+    //returns the current token and increments the index;
+    const Token& GetToken() const;
+    void ResetIndex();
+    bool Verify();
+
+    //Grammar_Rule rule cannot have 1 token only
+    Grammar_Rule operator&(const Grammar_Rule& other);
+    Grammar_Rule operator|(const Grammar_Rule& other);
+
+    Grammar_Rule();
+    Grammar_Rule(const non_terminal& nt, const Syntax& s, size_t repetition);
+    Grammar_Rule(const Grammar_Rule& rule, size_t repetition);
+};
 
 class Lexer{
-    
-    Grammar gr;
-
     size_t line;
     size_t column;
 
@@ -114,8 +111,29 @@ class Lexer{
 
     Token Tokenify(gstd::String string);
 public:
+    Syntax Lex(const std::vector<SFON::Unit>& units){
+        Syntax syntax;
+        syntax += Header_Syntax;
+        syntax += Token(EOL);
 
+        for (const SFON::Unit& child : units){
+
+            const std::optional<Types>& typeData = Registry::GetTypeData(child.GetDataType());
+
+            if(typeData == std::nullopt)
+                throw std::runtime_error("Type Mismatch");
+
+
+            syntax += Declaration_Syntax.EmplaceValues({child.GetName(), typeData->typeName});
+
+            if(typeData->clssficatn == container){
+                syntax += Container_Syntax.EmplaceValues({child.GetIf<std::vector<SFON::Unit>>()});
+                
+            }
+
+            syntax += Scalar_Syntax.EmplaceValues({child.GetString()});
+        }
+    }
     //Take any input -- throw if error + error line + column
-    Grammar Lex(const SFON::Dom& dom);
-    Grammar Lex(const std::ifstream& file);
+    void Lex(const std::ifstream& file);
 };

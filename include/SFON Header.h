@@ -26,5 +26,5 @@ Types supported_types[] =
     {"int8_t", typeid(int8_t), Classification::variable},
     {"char",typeid(char), Classification::variable},
     {"bool", typeid(bool), Classification::variable},
-    {"object", typeid(std::vector<SFON::Unit>), Classification::container}
+    {"object", typeid(std::vector<SFON::Unit>), Classification::cntner}
 };

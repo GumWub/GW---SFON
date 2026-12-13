@@ -1,7 +1,6 @@
 #pragma once
 
 #include "types/g_string.h"
-
 #include <type_traits>
 #include <optional>
 #include <variant>
@@ -25,6 +24,8 @@ namespace SFON{
 
         template <typename T>
         std::optional<T> GetIf() const;//strong typed version of Get
+
+        gstd::String GetString() const;//return the child as a string format
 
         void Modify(std::any value);
 

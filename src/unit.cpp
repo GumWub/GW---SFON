@@ -25,6 +25,6 @@ void SFON::Unit::Rename(gstd::String name){
     m_name = name;
 }
 
-std::type_index SFON::Unit::GetDataType(){
+std::type_index SFON::Unit::GetDataType() const{
     return m_data.type();
 }
