@@ -7,7 +7,7 @@
 struct Types{
     gstd::String typeName;
     std::type_index typeIndex;
-    Classification clssfct;
+    Classification clssficatn;
 };
 
 enum class Classification : uint8_t{
